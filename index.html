@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-select=no">
+    <title>防詐小教室 - 完整雲端版</title>
+    <style>
+        :root {
+            --primary-color: #4a90e2;
+            --accent-color: #ff6b6b;
+            --bg-color: #f8f9fa;
+        }
+
+        body {
+            font-family: "PingFang TC", "Microsoft JhengHei", sans-serif;
+            background: #e9ecef;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        #app {
+            width: 100%;
+            max-width: 500px;
+            height: 100vh;
+            background: white;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .app-header {
+            padding: 15px;
+            text-align: center;
+            background: white;
+            border-bottom: 1px solid #eee;
+            flex-shrink: 0;
+        }
+
+        .bottom-nav {
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0;
+            background: white;
+            border-top: 1px solid #eee;
+            flex-shrink: 0;
+        }
+
+        .nav-item {
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 1.4rem;
+            color: #666;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .nav-item.active {
+            background: #eaf3ff;
+            color: var(--primary-color);
+            box-shadow: 0 2px 8px rgba(74, 144, 226, 0.2);
+        }
+
+        .page {
+            display: none;
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        #classroom {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        #auth-page {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            height: 100%;
+        }
+
+        .auth-container {
+            width: 100%;
+            max-width: 300px;
+        }
+
+        .auth-input {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            box-sizing: border-box;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            background: var(--primary-color);
+            color: white;
+            font-size: 1rem;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        #carousel {
+            flex: 1;
+            display: flex;
+            overflow-x: auto;
+            scroll-snap-type: x mandatory;
+            align-items: center;
+            padding: 0 50px;
+            background: #fdfdfd;
+        }
+
+        .stage-group {
+            display: flex;
+            gap: 40px;
+            padding: 0 40px;
+        }
+
+        .level-node {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+        }
+
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal.open {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            width: 85%;
+            max-width: 400px;
+            border-radius: 15px;
+            padding: 20px;
+            position: relative;
+        }
+
+        .quiz-option {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 2px solid #eee;
+            border-radius: 10px;
+            background: white;
+            text-align: left;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+
+        .quiz-option.correct {
+            background: #e7ffeb;
+            border-color: #2ecc71;
+        }
+
+        .quiz-option.wrong {
+            background: #fff0f0;
+            border-color: #ff6b6b;
+        }
+
+        .quiz-option.disabled {
+            pointer-events: none;
+            opacity: 0.7;
+        }
+
+        #quiz-feedback {
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 10px;
+            display: none;
+        }
+
+        .back-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            font-size: 20px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="app">
+        <div id="auth-page" class="page">
+            <h2 style="color: var(--primary-color);">防詐小教室</h2>
+            <div class="auth-container">
+                <input type="email" id="email-input" class="auth-input" placeholder="電子信箱">
+                <input type="password" id="pw-input" class="auth-input" placeholder="密碼">
+                <button id="login-btn" class="btn">開始學習</button>
+                <p id="auth-error" style="color: red; font-size: 0.8rem; margin-top: 10px; text-align: center;"></p>
+            </div>
+        </div>
+
+        <div id="classroom" style="display: none;">
+            <button class="back-btn" onclick="switchPage('home-page')">
+                ←
+            </button>
+            <div class="app-header">
+                <h3 style="margin: 0; color: #333;">你今天防詐騙了嗎?</h3>
+                <span id="user-email" style="font-size: 0.7rem; color: #999;"></span>
+            </div>
+
+            <div id="stage-title" style="
+            text-align:center;
+            font-weight:bold;
+            color:#4a90e2;
+            margin:50px 0 10px 0;
+            font-size:22px;
+        "></div>
+
+            <div id="carousel"></div>
+
+            <div style="
+            height: 6px;
+            margin: 10px 40px;
+            border-radius: 3px;
+            position: relative;
+            background: transparent;
+            overflow: hidden;
+        ">
+                <div id="scroll-bar" style="
+                    position: absolute;
+                    height: 100%;
+                    width: 20%;
+                    background: var(--primary-color);
+                    border-radius: 3px;
+                    left: 0;
+                    transition: 0.1s;
+                ">
+                </div>
+
+            </div>
+
+            <div class="bottom-nav">
+                <button class="nav-item" onclick="window.switchPage('classroom')">📖</button>
+                <button class="nav-item" onclick="window.switchPage('record-page')">📝</button>
+                <button class="nav-item" id="logout-link">⏏️ 登出</button>
+            </div>
+        </div>
+
+        <div id="home-page" class="page">
+            <h2>防詐功能選單</h2>
+
+            <button class="btn" onclick="switchPage('emergency-page')">📞 緊急通話</button>
+            <button class="btn" onclick="open165()">🛡️ 防詐資訊</button>
+            <button class="btn" onclick="switchPage('identify-page')">🔍 訊息/電話辨識</button>
+            <button class="btn" onclick="switchPage('classroom')">📖 防詐小教室</button>
+            <button class="btn" style="background:#ff6b6b;" onclick="logout()">登出</button>
+        </div>
+
+        <div id="quiz-page" class="page">
+            <h3 id="quiz-title">知識挑戰</h3>
+            <hr>
+            <div id="quiz-question" style="font-size: 1.1rem; margin-bottom: 20px; line-height: 1.5;"></div>
+            <div id="quiz-options"></div>
+            <div id="quiz-feedback"></div>
+            <button class="btn" style="background: #ccc; margin-top: 30px;"
+                onclick="if(confirm('確定要放棄測驗回到教室嗎？')) window.switchPage('classroom')">返回教室</button>
+        </div>
+
+        <div id="record-page" class="page">
+            <h3>錯題複習庫</h3>
+            <div id="wrong-list"></div>
+            <button class="btn" style="background: #999;" onclick="window.switchPage('classroom')">返回教室</button>
+        </div>
+
+        <div id="app-toast" style="
+        position: fixed;
+        bottom: 80px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(0,0,0,0.8);
+        color: white;
+        padding: 12px 16px;
+        border-radius: 10px;
+        font-size: 14px;
+        display: none;
+        z-index: 9999;
+        max-width: 80%;
+        text-align: center;
+    "></div>
+    </div>
+
+    <div id="case-modal" class="modal">
+        <div class="modal-content">
+            <h3 id="modal-title"></h3>
+            <div id="modal-body" style="margin: 15px 0; color: #444; line-height: 1.6;"></div>
+            <button class="btn" onclick="window.goToQuiz()" id="quiz-btn">前往測驗</button>
+            <button class="btn" style="background: #eee; color: #333;" onclick="window.closeModal()">返回教室</button>
+        </div>
+    </div>
+
+    <div id="emergency-page" class="page">
+        <h3>緊急通話</h3>
+
+        <button class="btn" onclick="call165()">📞 打給165</button>
+
+        <!-- 🔽 下拉選單 -->
+        <select id="family-select" class="auth-input">
+            <option value="">請選擇家人</option>
+        </select>
+
+        <button class="btn" onclick="callSelectedFamily()">👨‍👩‍👧 打給家人</button>
+        <button class="btn" onclick="addFamily()">➕ 記錄家人電話</button>
+
+        <button class="btn" style="background:#999;" onclick="switchPage('home-page')">返回</button>
+    </div>
+
+    <div id="identify-page" class="page">
+        <h3>辨識功能</h3>
+
+        <!-- 第一層 -->
+        <div id="identify-menu">
+            <button class="btn" onclick="chooseType('msg')">辨認訊息</button>
+            <button class="btn" onclick="chooseType('phone')">辨認電話</button>
+        </div>
+
+        <!-- 第二層 -->
+        <div id="identify-box" style="display:none;">
+            <textarea id="input-box" placeholder="輸入內容..." style="width:100%;height:100px;margin-top:10px;">
+        </textarea>
+
+            <button class="btn" onclick="analyze()">開始辨識</button>
+
+            <div id="result" style="margin-top:10px; padding:10px; background:#f1f1f1; border-radius:8px;">
+            </div>
+        </div>
+
+        <button class="btn" style="background:#999;" onclick="switchPage('home-page')">返回</button>
+    </div>
+
+    <script src="https://www.youtube.com/iframe_api"></script>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import {
+            getFirestore, doc, setDoc, getDoc, getDocs, collection,
+            serverTimestamp, deleteDoc, addDoc
+        } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAHfAG8iVpWkSyWnxbWSaS-qiIPmUYlxtc",
+            authDomain: "antifraudclassroom.firebaseapp.com",
+            projectId: "antifraudclassroom",
+            storageBucket: "antifraudclassroom.firebasestorage.app",
+            messagingSenderId: "131807334550",
+            appId: "1:131807334550:web:29afedd3c350163701b2b7",
+            measurementId: "G-ZFGR9JX9P6"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        let ytPlayer = null;
+        let userWrongItems = [];
+        let currentCase = null;
+        let currentQuestionIndex = 0;
+
+        const casesData = [
+            {
+                id: 1, title: "防詐影片宣導", type: "video",
+                youtubeId: "4OoXoT_IyEI",
+            },
+            {
+                id: 2, title: "網購包裹詐騙", type: "case",
+                text: "【手法】詐騙者透過簡訊通知假裝有網購商品送達，誘使民眾到超商付款領取未訂購的「幽靈包裹」而受騙。",
+                news: "https://news.ltn.com.tw/news/society/breakingnews/5215524",
+                questions: [
+                    { q: "手機跳出通知：「【包裹通知】您的一件商品因地址不全無法送達，請於 24 小時內點擊網址 bit.ly/tw-post 更新資訊。」這時你的直覺應是？", a: "懷疑是詐騙，因為公部門簡訊通常不會用縮網址", options: ["趕快點進去改地址，怕領不到", "懷疑是詐騙，因為公部門簡訊通常不會用縮網址", "打電話給簡訊裡的連絡人", "回傳身分證字號給對方"], analysis: "詐騙簡訊常利用「縮網址」隱藏真實釣魚連結，且會製造「限時」壓力讓你來不及思考。" },
+                    { q: "到超商取貨時，若店員說「這件要付 2000 元」，但你不記得有買這麼貴的東西，該怎麼辦？", a: "現場開啟購物 App 核對物流編號，對不起來就拒收", options: ["現場開啟購物 App 核對物流編號，對不起來就拒收", "先付錢，回家拆開不喜歡再退", "請店員幫忙拆開確認內容物", "請鄰居代領"], analysis: "唯一的核對標準是 App 裡的「物流編號」。只要編號不符，就是「幽靈包裹」，絕對不要付款。" },
+                    { q: "萬一不小心領了詐騙包裹，第一時間該聯絡誰協助退款？", a: "報警並聯繫物流公司或超商提供的爭議處理平台", options: ["把包裹丟掉", "罵店員", "自認倒楣", "報警並聯繫物流公司或超商提供的爭議處理平台"], analysis: "領到詐騙包裹後，應保留外箱並透過物流公司（如新竹物流、嘉里大榮）或超商的官方申訴管道申請退款。" }
+                ]
+            },
+            {
+                id: 3, title: "假投票網站", type: "case",
+                text: "【手法】詐騙者假冒親友傳送投票連結，誘導受害者登入假LINE頁面輸入帳密，進而盜取帳號並擴散詐騙。",
+                news: "https://www.fetnet.net/content/cbu/tw/lifecircle/tech/2024/05/linescam.html",
+                questions: [
+                    { q: "老同學在 LINE 傳來：「哈囉！我女兒參加超萌寶寶比賽，幫我點連結投個票，序號是 888。」點開連結後竟跳出「請輸入 LINE 帳號密碼以完成身分驗證」，你會？", a: "立刻關閉分頁，投票網站不該要求社群密碼", options: ["輸入帳密，老同學不會騙我", "立刻關閉分頁，投票網站不該要求社群密碼", "隨便輸入一組假的試試看", "截圖傳到其他群組請大家幫忙"], analysis: "這是典型的「釣魚頁面」。任何非官方網頁要求輸入社群密碼，都是為了盜取你的帳號控制權。" },
+                    { q: "如果不小心點了連結，手機開始收到很多「驗證碼簡訊」，代表什麼？", a: "詐騙集團正嘗試登入你的帳號進行盜用", options: ["投票成功了", "手機中毒", "詐騙集團正嘗試登入你的帳號進行盜用", "電信公司在測試"], analysis: "驗證碼是最後一道防線。若不是你本人操作卻收到驗證碼，絕對不能告訴任何人或輸入到不明網頁中。" },
+                    { q: "預防帳號被盜，最有效的 LINE 設定是什麼？", a: "關閉「允許自其他裝置登入」並開啟「二階段驗證」", options: ["關閉「允許自其他裝置登入」並開啟「二階段驗證」", "每天換大頭貼", "刪除所有好友", "不讀不回訊息"], analysis: "強化帳號安全設定，能讓駭客即便拿到密碼也無法輕易登入你的帳號。" }
+                ]
+            },
+            {
+                id: 4, title: "相關電影", type: "movie",
+                poster: "https://apl-hamivideo.cdn.hinet.net/HamiVideo/getHamiVideoImg.php?imageId=sourceImages@2356102320_o_20231111082732.jpg"
+            },
+            {
+                id: 5, title: "ATM 解除分期", type: "case",
+                text: "【手法】詐騙者冒充賣家與銀行客服，謊稱訂單誤設分期或重複扣款，誘導受害者操作ATM與購買點數轉帳騙財。",
+                news: "https://today.line.me/tw/v3/article/1jGnpp",
+                questions: [
+                    { q: "接到自稱「博客來客服」電話，對方語氣焦慮：「不好意思，實習生誤將您的訂單設成 12 期扣款，今晚 12 點會自動扣錢，請您配合取消。」這時你該？", a: "掛斷電話，撥打 165 或自行聯繫博客來官網客服", options: ["趕快去最近的 ATM 處理", "告訴對方信用卡號", "掛斷電話，撥打 165 或自行聯繫博客來官網客服", "跟對方吵架"], analysis: "客服不會在下班時間要求你處理帳務，更不會主動提及「誤設分期」。" },
+                    { q: "詐騙集團隨後請「銀行專員」打給你，電話顯示「+886 2-23456789」，這通電話：", a: "雖然顯示銀行號碼，但開頭有 + 號代表是竄改過的境外電話", options: ["雖然顯示銀行號碼，但開頭有 + 號代表是竄改過的境外電話", "真的是銀行打來的", "代表通話品質很好", "這是 VIP 專線"], analysis: "看到「+886」接國內市話號碼，極大機率是詐騙集團利用 VoIP 技術竄改的來電。" },
+                    { q: "對方要求你操作 ATM 進入「English 介面」，並在「Amount (金額)」欄位輸入「49988」，他說那是「解除代碼」，結果會是？", a: "你帳戶裡的 49,988 元會被轉帳出去", options: ["成功解除分期", "你帳戶裡的 49,988 元會被轉帳出去", "獲得銀行點數", "系統會當機"], analysis: "ATM 只有「轉帳」功能，沒有「解除設定」功能。輸入的任何數字在轉帳欄位都會變成真金白銀匯給對方。" }
+                ]
+            },
+            {
+                id: 6, title: "釣魚網站詐騙", type: "case",
+                text: "【手法】詐騙者在售票網站投放偽裝成操作按鈕的惡意廣告，誘導點擊並導向釣魚網站以竊取信用卡資料進行盜刷。",
+                news: "https://tyenews.com/2026/02/1261602/",
+                questions: [
+                    { q: "你在臉書看到張惠妹演唱會門票特賣，點擊後進入一個跟官網一模一樣的購票頁面，但網址是 tixcraft-sale.xyz，你會？", a: "網址後綴奇怪，可能是釣魚網站，先停看聽", options: ["分享給朋友一起搶", "留言罵官方系統太難搶", "網頁很專業，趕快刷卡搶票", "網址後綴奇怪，可能是釣魚網站，先停看聽"], analysis: "詐騙者會購買「外殼」相似的域名。購票應認明官方網址，不要點擊社群平台上的不明廣告。" },
+                    { q: "在釣魚網站輸入信用卡資料後，對方要求輸入簡訊裡的 6 位數 OTP 碼，此碼的作用是？", a: "完成這筆交易的最終刷卡授權", options: ["領取購票折扣", "完成這筆交易的最終刷卡授權", "驗證手機是否本人使用", "網站登入密碼"], analysis: "一旦交出 OTP 碼，就代表你「授權」了這筆交易，銀行很難幫你追回這筆款項。" },
+                    { q: "如何避免在搜尋引擎點到「假官網」？", a: "檢查網址是否有拼字錯誤，並優先使用官方 App", options: ["只點有標註「贊助」的結果", "點擊最下面的結果", "檢查網址是否有拼字錯誤，並優先使用官方 App", "換一個瀏覽器"], analysis: "詐騙集團會買廣告讓假網頁出現在搜尋第一名，手動檢查網址拼字（如 shopee 改為 sh0pee）非常重要。" }
+                ]
+            },
+            {
+                id: 7, title: "相關電影", type: "movie",
+                poster: "https://m.media-amazon.com/images/M/MV5BZGFmMjYxZTEtMDgxMS00MTVjLThmMmQtYTFhOWI0NWVlODM4XkEyXkFqcGc@._V1_FMjpg_UX1000_.jpg"
+            },
+            {
+                id: 8, title: "防詐影片宣導", type: "video",
+                youtubeId: "NWkDKEv0Kww"
+            },
+            {
+                id: 9, title: "假中獎通知", type: "case",
+                text: "【手法】詐騙者假冒購物平台或政府名義發送中獎通知，誘導點擊釣魚網站並輸入信用卡等資料後進行盜刷。",
+                news: "https://news.ttv.com.tw/news/11501270032000L",
+                questions: [
+                    { q: "手機收到簡訊：「恭喜您參與週年慶抽獎獲得 iPhone 15 一台，請於 30 分鐘內點擊連結領取：gov-reward.top。」你會？", a: "網址後綴非官網，且限時壓力是詐騙常用手段", options: ["網址後綴非官網，且限時壓力是詐騙常用手段", "趕快點，剩不到半小時", "分享給好友抽獎", "打給電信公司確認"], analysis: "真正的中獎通知不會使用奇怪的網址後綴（如 .top, .xyz），也不會用超短時限強迫你當場決定。" },
+                    { q: "領獎頁面要求你先支付 500 元「獎品運費」或「代辦費」，你該？", a: "絕對不付，這叫「小錢釣大錢」", options: ["只要 500 元換手機很划算", "絕對不付，這叫「小錢釣大錢」", "找朋友分擔", "用信用卡付"], analysis: "詐騙集團會以小額費用為餌，讓你覺得風險不高而匯款，一旦匯款，對方就會消失或要求更多「稅金」。" },
+                    { q: "如何確認抽獎活動的真實性？", a: "透過該品牌官網或官方臉書粉專自行查核", options: ["看留言區有沒有人說領到了", "看獎品貴不貴", "看圖片設計得專業不專業", "透過該品牌官網或官方臉書粉專自行查核"], analysis: "許多詐騙粉專會請暗樁在留言區演戲。唯有透過「官方管道」自行搜尋才是真的。" }
+                ]
+            },
+            {
+                id: 10, title: "假客服詐騙", type: "case",
+                text: "【手法】詐騙者以低價商品引誘受害者下單，透過假交易平台與冒充客服層層引導進行「身分認證」與轉帳操作，並以緊張施壓的話術讓受害者誤以為是正常流程，最終騙走大筆金錢。",
+                news: "https://www.ettoday.net/news/20250729/3001630.htm",
+                questions: [
+                    { q: "你在二手平台賣東西，買家私訊：「我想買，但系統說你沒簽署『三大保障』無法下單」，並貼出一張有客服 QR Code 的截圖，你會？", a: "這是假買家詐騙，官方不會透過買家傳送認證連結", options: ["趕快掃碼聯繫客服，怕弄丟生意", "這是假買家詐騙，官方不會透過買家傳送認證連結", "重新上架商品", "把銀行帳密傳給買家"], analysis: "這是針對賣家的「假認證」詐騙。詐騙者假裝買家，引導賣家進入假客服頁面，進而騙取信用卡資料或要求轉帳。" },
+                    { q: "點進假客服對話後，對方要求你提供「銀行餘額」以進行「財力驗證」，這時應？", a: "拒絕提供，銀行餘額與帳號權限無關", options: ["拒絕提供，銀行餘額與帳號權限無關", "誠實告知，以便加速認證", "隨便報一個數字", "去銀行刷存摺"], analysis: "任何平台認證都不需要知道你的帳戶餘額。詢問餘額是為了判斷能從你身上騙走多少錢。" },
+                    { q: "防止在購物平台被騙，最重要的原則是？", a: "堅持不離開官方 App 通訊系統", options: ["只賣給認識的人", "每天換密碼", "價格開高一點", "堅持不離開官方 App 通訊系統"], analysis: "詐騙者引導你加 LINE 或點擊外部連結，是為了躲避平台的安全監控機制。" }
+                ]
+            },
+            {
+                id: 11, title: "相關電影", type: "movie",
+                poster: "https://m.media-amazon.com/images/M/MV5BZTZmNzJjYzEtZDY4ZC00YWZlLTg0ZDgtYWRmYjYyZWFhMWFlXkEyXkFqcGc@._V1_FMjpg_UX1000_.jpg"
+            },
+            {
+                id: 12, title: "假投資詐騙", type: "case",
+                text: "【手法】該集團假借投資專家名義，在社群平台引流民眾加入LINE群組，營造穩賺假象並誘導下載假投資APP入金，最後以各種理由阻止出金完成詐騙。",
+                news: "https://news.tvbs.com.tw/local/3178845",
+                questions: [
+                    { q: "在 YouTube 看到「飆股老師」分享心法，加入 LINE 群組後，助理熱情招待並說：「這款內部 App 能保證獲利 300%，請點連結下載。」你的正確反應是？", a: "這是投資詐騙，合法 App 應從官方商店下載", options: ["太棒了！把存款全部投進去", "下載來看看，反正不入金就沒事", "這是投資詐騙，合法 App 應從官方商店下載", "介紹爸爸一起投資"], analysis: "詐騙集團使用私人連結下載 App，是為了規避官方商店的審核，並在 App 後台偽造假的獲利數字。" },
+                    { q: "你在該 App 看到「帳面獲利」有 10 萬元，想提領時客服卻說「需先繳 2 萬元稅金」，這代表？", a: "這是「出金詐騙」，繳了錢也拿不回獲利", options: ["帳戶被鎖住了", "代表你賺太少了", "這是正常的報稅程序", "這是「出金詐騙」，繳了錢也拿不回獲利"], analysis: "凡是要求先付「稅金」、「保證金」或「手續費」才能領錢的投資平台，百分之百是詐騙。" },
+                    { q: "群組裡每天都有人貼出領到錢的感謝文，這些人是誰？", a: "詐騙集團的暗樁（分身帳號）", options: ["詐騙集團的暗樁（分身帳號）", "成功的投資者", "你的鄰居", "銀行行員"], analysis: "群組裡數十人可能只有你一個是真顧客，其他人都是演員，負責營造「穩賺不賠」的假象。" }
+                ]
+            },
+            {
+                id: 13, title: "戀愛詐騙", type: "case",
+                text: "【手法】詐騙者透過交友軟體建立戀愛關係，取得信任後再誘導受害者投資虛假平台，以假獲利數據騙取資金後失聯。",
+                news: "https://udn.com/news/story/124490/9397205",
+                questions: [
+                    { q: "在交友軟體遇到一位帥氣/正妹網友，每天對你噓寒問暖、早安晚安，某天他感嘆：「為了我們的未來，我都在這款 App 穩定獲利，你要不要一起？」你會？", a: "談錢傷感情，這可能是「殺豬盤」詐騙", options: ["他是為了我們好，先投一萬試試", "趕快跟他結婚", "把所有的積蓄交給他管", "談錢傷感情，這可能是「殺豬盤」詐騙"], analysis: "「先培養感情、後誘導入金」是典型的殺豬盤。只要網友提到投資、借錢、寄送貴重禮物需代付運費，就是詐騙。" },
+                    { q: "對方要求你下載他推薦的「專屬投資軟體」，並說這能看內部數據，你該？", a: "拒絕下載，私人連結 App 容易內嵌惡意程式或偽造數據", options: ["下載來看看，不給錢就好", "拒絕下載，私人連結 App 容易內嵌惡意程式或偽造數據", "分享給家人一起用", "拿備用手機下載"], analysis: "這類 App 的後台數據完全由詐騙集團操控，讓你看得到「帳面獲利」卻領不出來。" },
+                    { q: "網路交友若對方始終拒絕視訊，且照片像模特兒一樣精美，應如何辨識？", a: "使用 Google 「以圖搜圖」功能，檢查是否為盜圖", options: ["使用 Google 「以圖搜圖」功能，檢查是否為盜圖", "相信對方害羞", "幫他儲值點數", "繼續傳訊息關心"], analysis: "詐騙帳號多使用盜來的網美圖，透過以圖搜圖常能發現這些照片出現在不同的詐騙帳號中。" }
+                ]
+            },
+            {
+                id: 14, title: "相關電影", type: "movie",
+                poster: "https://apl-hamivideo.cdn.hinet.net/HamiVideo/getHamiVideoImg.php?imageId=sourceImages@2370100188_o_20240307113327.jpg",
+                poster: "https://www.linking.vision/prods3/2022/02/09005129/The-Tinder-Swindler%EF%BC%88%E3%80%8ATinder%E5%A4%A7%E9%A8%99%E5%BE%92%E3%80%8B%EF%BC%89%E6%B5%B7%E5%A0%B1%E3%80%82%E4%BE%86%E6%BA%90%EF%BC%9A%E7%B6%B2%E8%B7%AF%E5%9C%96%E7%89%87.jpg"
+            },
+            {
+                id: 15, title: "防詐影片宣導", type: "video",
+                youtubeId: "QaNsEdTGO5A"
+            },
+            {
+                id: 16, title: "假求職詐騙", type: "case",
+                text: "【手法】詐騙者以高薪假徵才為誘餌，誘騙求職者上門後加以拘禁凌虐，並強迫提供帳戶作為人頭戶使用。",
+                news: "https://blog.104.com.tw/4-ways-of-job-fraud/",
+                questions: [
+                    { q: "社團看到徵才：「國外文書助理，月薪 10 萬，包吃包住包機票，只要會電腦打字即可。」這份工作最可能的真相是？", a: "可能是人口販運或詐騙機房，去了會被拘禁", options: ["令人羨慕的海外職缺", "一定是辛苦的勞力工作", "可能是人口販運或詐騙機房，去了會被拘禁", "真的只要打字"], analysis: "「高薪、低門檻、包吃住」且地點在東南亞特定地區，極高機率是誘騙求職者出國後進行勒贖或強制勞動。" },
+                    { q: "國內面試時，面試官要求你交出「存摺正本」與「提款卡」以便辦理薪資入帳，應？", a: "拒絕，公司發薪只需要提供「帳號影本」", options: ["拒絕，公司發薪只需要提供「帳號影本」", "密碼寫在卡片背後給他", "辦理掛失", "交給他，不然沒辦法領薪水"], analysis: "合法公司絕對不會扣留員工的存摺或提款卡。一旦交出，你的帳戶會被當作詐騙洗錢的人頭戶，導致被警方偵辦。" },
+                    { q: "如何判斷徵才廣告是否有詐？", a: "標榜「免經驗、高薪、領現、不需身分證」等不合理條件", options: ["看公司名稱大不大", "看工作內容多不多", "看老闆親不親切", "標榜「免經驗、高薪、領現、不需身分證」等不合理條件"], analysis: "詐騙廣告通常會避開正常的求職流程，並提供與市場行情完全不符的優渥待遇。" }
+                ]
+            },
+            {
+                id: 17, title: "AI 換臉/換聲詐騙", type: "case",
+                text: "【手法】詐騙者利用AI「深偽技術」偽造他人臉孔與聲音建立信任，再誘騙受害者匯款或進行其他詐騙行為。",
+                news: "https://www.dotdotnews.com/a/202307/03/AP64a26327e4b08eeabfe3e4d8.html",
+                questions: [
+                    { q: "接到爸爸的視訊電話，畫面中他鼻青臉腫說：「我出事了，快匯 10 萬到這個帳戶救我！」語音跟長相都一模一樣，你會？", a: "先別驚慌，要求對方在臉前揮手或詢問只有家人知道的私密問題", options: ["趕快跑去匯款", "先別驚慌，要求對方在臉前揮手或詢問只有家人知道的私密問題", "打110", "跟他視訊對罵"], analysis: "AI 換臉技術在物體遮擋（如手掌揮過臉部）時會產生影像破綻，且無法回答特定的私人細節。" },
+                    { q: "如果接到親友求助電話，該如何確認對方「不是」AI 模擬的聲音？", a: "立刻掛斷，主動撥打該親友原本的手機號碼查證", options: ["立刻掛斷，主動撥打該親友原本的手機號碼查證", "多聽幾遍", "聽對方有沒有呼吸聲", "請他唱歌"], analysis: "「掛斷並回撥」是破解任何偽冒電話的最強大武器，因為詐騙者無法接聽該親友原本的門號。" },
+                    { q: "為了預防 AI 科技詐騙，家人之間可以事先約定什麼？", a: "設立只有家人才知道的「防詐暗語」或「求援密碼」", options: ["換手機", "互刪好友", "設立只有家人才知道的「防詐暗語」或「求援密碼」", "都不接電話"], analysis: "科技再強也無法破解家庭內部的私密約定。事先溝通好緊急情況的查證方式非常重要。" }
+                ]
+            },
+            {
+                id: 18, title: "相關電影", type: "movie",
+                poster: "https://images.vocus.cc/054d4a19-972b-44be-8f75-370db7f6d788.jpg",
+                poster: "https://cdn.hk01.com/di/media/images/dw/20220519/603998122976219136308795.jpeg/Fyfij9jl0MvRbaalAOcar1xWZ6Q28GgnZI_c42SP3OM?v=w1920r16_9"
+            }
+        ];
+
+        const stages = [
+            { name: "Lv.1(新手村)", start: 1, end: 4 },
+            { name: "Lv.2(識詐入門)", start: 5, end: 7 },
+            { name: "Lv.3(應對達人)", start: 8, end: 11 },
+            { name: "Lv.4(反詐高手)", start: 12, end: 14 },
+            { name: "Lv.5(防詐終結者)", start: 15, end: 18 }
+        ];
+
+        document.getElementById('login-btn').addEventListener('click', async () => {
+            const email = document.getElementById('email-input').value;
+            const pw = document.getElementById('pw-input').value;
+            const err = document.getElementById('auth-error');
+            err.innerText = "驗證中...";
+            try {
+                await signInWithEmailAndPassword(auth, email, pw);
+            } catch (e) {
+                if (e.code === 'auth/invalid-credential' || e.code === 'auth/user-not-found') {
+                    try { await createUserWithEmailAndPassword(auth, email, pw); }
+                    catch (c) { err.innerText = "密碼需至少六位且格式正確"; }
+                } else { err.innerText = "錯誤: " + e.code; }
+            }
+        });
+
+        document.getElementById('logout-link').addEventListener('click', () => { if (confirm("確定登出？")) signOut(auth); });
+
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                document.getElementById('user-email').innerText = user.email;
+
+                // ✅ 登入後才進主選單
+                window.switchPage('home-page');
+
+            } else {
+                // ✅ 顯示登入頁
+                document.querySelectorAll('.page').forEach(p => p.style.display = 'none');
+                document.getElementById('auth-page').style.display = 'flex';
+
+                // ❗ 很重要：全部主頁面都關掉
+                document.getElementById('classroom').style.display = 'none';
+                document.getElementById('home-page').style.display = 'none';
+            }
+        });
+
+        window.switchPage = async (pageId) => {
+            document.querySelectorAll('.page').forEach(p => p.style.display = 'none');
+            document.getElementById('classroom').style.display = 'none';
+
+            if (pageId === 'classroom') {
+                document.getElementById('classroom').style.display = 'flex';
+                await window.renderCarousel();
+            }
+
+            if (pageId === 'quiz-page') {
+                if (!currentCase) {
+                    alert("沒有關卡");
+                    return window.switchPage("classroom");
+                }
+
+                if (currentCase.type !== "case") {
+                    alert("影片與電影沒有測驗");
+                    return window.switchPage("classroom");
+                }
+
+                currentQuestionIndex = 0;
+                window.loadQuiz();
+                document.getElementById('quiz-page').style.display = 'block';
+            }
+
+            if (pageId === 'record-page') {
+                document.getElementById('record-page').style.display = 'block';
+                await fetchWrongRecords();
+                window.renderRecords();
+            }
+
+            if (pageId === 'home-page') {
+                document.getElementById('home-page').style.display = 'block';
+            }
+
+            if (pageId === 'emergency-page') {
+                document.getElementById('emergency-page').style.display = 'block';
+                await loadFamilyList();
+            }
+
+            if (pageId === 'identify-page') {
+                document.getElementById('identify-page').style.display = 'block';
+                resetIdentifyPage();
+            }
+        };
+
+        function getStageById(id) {
+            return stages.find(s => id >= s.start && id <= s.end);
+        }
+
+        window.renderCarousel = async () => {
+            const carousel = document.getElementById('carousel');
+            const unlocked = await window.fetchUserProgress();
+            const stageTitle = document.getElementById("stage-title");
+            stageTitle.innerText = "Lv.1(新手村)";
+            carousel.innerHTML = '';
+            const separators = [4, 7, 11, 14];
+            const group = document.createElement('div');
+            group.className = 'stage-group';
+            let stageIndex = 0;
+            casesData.forEach((item, idx) => {
+                const isLocked = item.id > unlocked;
+                let icon = "📰";
+                if (item.type === "video") icon = "📺";
+                if (item.type === "movie") icon = "🎞️";
+                if (isLocked) icon = "🔒";
+
+                if (stageIndex < stages.length && item.id === stages[stageIndex].endId - 3) {
+                    const label = document.createElement('div');
+                    label.innerText = `${stages[stageIndex].name}`;
+                    label.style.width = "100%";
+                    label.style.textAlign = "center";
+                    label.style.fontWeight = "bold";
+                    label.style.color = "#4a90e2";
+                    label.style.margin = "10px 0";
+
+                    group.appendChild(label);
+                    stageIndex++;
+                }
+
+                // === 關卡節點 ===
+                const node = document.createElement('div');
+                node.className = 'level-node';
+                node.style.transform = `translateY(${item.id % 2 === 0 ? 25 : -25}px)`;
+
+                const btn = document.createElement('div');
+                btn.style.width = "60px";
+                btn.style.height = "60px";
+                btn.style.borderRadius = "50%";
+                btn.style.border = `4px solid ${isLocked ? '#bbb' : 'var(--primary-color)'}`;
+                btn.style.background = isLocked ? '#e0e0e0' : 'white';
+                btn.style.display = "flex";
+                btn.style.alignItems = "center";
+                btn.style.justifyContent = "center";
+                btn.style.fontSize = "24px";
+                btn.style.cursor = isLocked ? "not-allowed" : "pointer";
+                btn.innerText = icon;
+
+                if (!isLocked) {
+                    btn.addEventListener("click", () => {
+                        window.openModalByIndex(idx);
+                    });
+                } else {
+                    btn.addEventListener("click", () => {
+                        alert("請先過關！");
+                    });
+                }
+
+                node.appendChild(btn);
+                group.appendChild(node);
+
+                // === 插入分隔線 ===
+                if (separators.includes(item.id)) {
+                    const line = document.createElement('div');
+                    line.style.width = "2px";
+                    line.style.height = "120px";
+                    line.style.background = "transparent";
+                    line.style.borderLeft = "2px dashed #ccc";
+                    line.style.margin = "0 10px";
+
+                    group.appendChild(line);
+                }
+            });
+            carousel.appendChild(group);
+        };
+
+        function enableVideoFinish() {
+            const quizBtn = document.getElementById('quiz-btn');
+            quizBtn.disabled = false;
+            quizBtn.style.opacity = "1";
+        }
+
+        function showToast(msg, color = "rgba(0,0,0,0.8)") {
+            const toast = document.getElementById("app-toast");
+            toast.innerText = msg;
+            toast.style.background = color;
+            toast.style.display = "block";
+
+            clearTimeout(window.toastTimer);
+            window.toastTimer = setTimeout(() => {
+                toast.style.display = "none";
+            }, 2500);
+        }
+
+        function showUnlockMoviePoster(caseId) {
+            const movieCases = {
+                3: "🎞️ 恭喜解鎖電影海報！",
+                6: "🎞️ 恭喜解鎖電影海報！",
+                10: "🎞️ 恭喜解鎖電影海報！",
+                14: "🎞️ 恭喜解鎖電影海報！",
+                17: "🎞️ 恭喜解鎖電影海報！"
+            };
+
+            if (movieCases[caseId]) {
+                showToast(movieCases[caseId], "#9b59b6");
+            }
+        }
+
+        window.closeModal = () => {
+            document.getElementById('case-modal').classList.remove('open');
+        };
+        window.openModalByIndex = (idx) => {
+            if (ytPlayer) {
+                ytPlayer.destroy();
+                ytPlayer = null;
+            }
+            currentCase = casesData[idx];
+
+            const quizBtn = document.getElementById('quiz-btn');
+
+            // 預設狀態
+            quizBtn.disabled = true;
+            quizBtn.style.opacity = "0.4";
+
+            document.getElementById('modal-title').innerText = currentCase.title;
+            const body = document.getElementById('modal-body');
+
+            let newsHtml = currentCase.news
+                ? `<a href="${currentCase.news}" target="_blank"
+                style="display:block; margin-top:12px; color:#4a90e2; font-weight:bold;">
+                🔗 查看相關報導
+            </a>`
+                : "";
+
+            // 🎬 影片
+            if (currentCase.type === "video") {
+                quizBtn.style.display = "none";
+
+                body.innerHTML = `
+                <div id="yt-player"></div>
+                ${newsHtml}
+            `;
+
+                // 確保舊 player 清掉
+                if (ytPlayer) {
+                    ytPlayer.destroy();
+                    ytPlayer = null;
+                }
+
+                ytPlayer = new YT.Player("yt-player", {
+                    height: "200",
+                    width: "100%",
+                    videoId: currentCase.youtubeId,
+
+                    events: {
+                        onReady: (event) => {
+                            const player = event.target;
+
+                            let watchFinished = false;
+                            let lastTime = 0;
+                            let abnormalCount = 0;
+                            let blocked = false;
+                            let unlocked = false;
+
+                            const timer = setInterval(async () => {
+                                if (!player || typeof player.getCurrentTime !== "function") return;
+                                const current = player.getCurrentTime();
+                                const duration = player.getDuration() || 1;
+
+                                if (blocked) return;
+
+                                // ===== 🚨 異常跳轉偵測 =====
+                                if (Math.abs(current - lastTime) > 5) {
+                                    abnormalCount++;
+
+                                    showToast(`⚠️ 偵測異常操作 (${abnormalCount}/2)`, "#f39c12");
+
+                                    lastTime = current;
+
+                                    if (abnormalCount >= 2) {
+                                        blocked = true;
+                                        clearInterval(timer);
+
+                                        player.pauseVideo();
+
+                                        showToast("🚨 偵測異常操作，關卡失敗", "#e74c3c");
+                                        setTimeout(() => window.closeModal(), 1500);
+                                        return;
+                                    }
+                                    return;
+                                }
+
+                                lastTime = current;
+                                const percent = current / duration;
+
+                                // ===== 🎯 80% 解鎖 =====
+                                if (percent >= 0.8 && !unlocked) {
+                                    unlocked = true;
+                                    await updateProgress(currentCase.id + 1);
+                                    await window.renderCarousel();
+                                    showUnlockMoviePoster(currentCase.id);
+                                    showToast("🎉 已觀看超過 80%，已解鎖新關卡！", "#2ecc71");
+                                }
+
+                                // ===== 🎬 播完關閉 =====
+                                if (percent >= 0.98 && !watchFinished) {
+                                    watchFinished = true;
+                                    clearInterval(timer);
+                                    window.closeModal();
+                                }
+                            }, 1000);
+                        }
+                    }
+                });
+            }
+
+            // 🎞️ 電影
+            else if (currentCase.type === "movie") {
+                quizBtn.style.display = "none";
+
+                body.innerHTML = `
+                <img src="${currentCase.poster}"
+                    style="width:100%; border-radius:10px;">
+                ${newsHtml}
+            `;
+
+                const unlockBtn = document.createElement("button");
+                unlockBtn.className = "btn";
+                unlockBtn.innerText = "已觀看完成，解鎖下一關";
+
+                unlockBtn.onclick = async () => {
+                    await updateProgress(currentCase.id + 1);
+                    showToast("🎉 已解鎖下一關！");
+                    window.closeModal();
+                    window.renderCarousel();
+                };
+
+                body.appendChild(unlockBtn);
+            }
+
+            // 📰 一般案例（有測驗）
+            else {
+                quizBtn.style.display = "block";
+
+                body.innerHTML = `
+                ${currentCase.img ? `<img src="${currentCase.img}" style="width:100%;">` : ""}
+                ${currentCase.text || ""}
+                ${newsHtml}
+            `;
+
+                // 👉 case 才開放測驗
+                quizBtn.disabled = false;
+                quizBtn.style.opacity = "1";
+            }
+
+            document.getElementById('case-modal').classList.add('open');
+        };
+
+        window.goToQuiz = async () => {
+            const unlocked = await window.fetchUserProgress();
+
+            if (!currentCase || currentCase.id > unlocked) {
+                alert("⚠️ 請先觀看影片才能進入測驗");
+                return;
+            }
+
+            window.switchPage("quiz-page");
+            window.closeModal();
+        };
+
+        window.loadQuiz = () => {
+            if (!currentCase || currentCase.type !== "case") return;
+            const q = currentCase.questions[currentQuestionIndex];
+            document.getElementById('quiz-question').innerText = `(${currentQuestionIndex + 1}/${currentCase.questions.length}) ${q.q}`;
+            document.getElementById('quiz-feedback').style.display = 'none';
+            const opts = document.getElementById('quiz-options');
+            opts.innerHTML = '';
+            q.options.forEach(o => {
+                const b = document.createElement('button');
+                b.className = 'quiz-option';
+                b.innerText = o;
+                b.onclick = () => {
+                    const f = document.getElementById('quiz-feedback');
+                    f.style.display = 'block';
+
+                    // 👉 先把所有按鈕鎖住
+                    const allBtns = document.querySelectorAll('.quiz-option');
+                    allBtns.forEach(btn => btn.classList.add('disabled'));
+
+                    // 👉 判斷正確或錯誤
+                    if (o === q.a) {
+                        b.classList.add('correct'); // 自己變綠
+
+                        f.innerHTML = `✅ 答對了！<br><small>${q.analysis || ""}</small>`;
+                        f.style.background = "#e7ffeb";
+
+                        const isEnd = currentQuestionIndex >= currentCase.questions.length - 1;
+                        f.innerHTML += `<button class="btn" onclick="${isEnd ? 'window.finishQuiz()' : 'window.nextQuestion()'}">${isEnd ? '完成關卡' : '下一題'}</button>`;
+                    } else {
+                        b.classList.add('wrong'); // 自己變紅
+
+                        // 👉 同時把正確答案標綠（很重要🔥）
+                        allBtns.forEach(btn => {
+                            if (btn.innerText === q.a) {
+                                btn.classList.add('correct');
+                            }
+                        });
+
+                        f.innerHTML = `❌ 答錯了！<br>正確答案：${q.a}<br>解析:${q.analysis || ""}<br><small><b>請按【返回教室】重新答題。</b></small>`;
+                        f.style.background = "#fff0f0";
+
+                        window.saveWrongRecord(currentCase, q);
+                    }
+                };
+                opts.appendChild(b);
+            });
+        };
+
+        window.nextQuestion = () => { currentQuestionIndex++; window.loadQuiz(); };
+        window.finishQuiz = async () => {
+            alert("恭喜通關！");
+
+            showUnlockMoviePoster(currentCase.id);
+
+            await updateProgress(currentCase.id + 1);
+            window.switchPage('classroom');
+        };
+
+        async function fetchWrongRecords() {
+            const u = auth.currentUser;
+            if (!u) return;
+
+            const s = await getDocs(collection(db, "users", u.uid, "wrongQuestions"));
+            userWrongItems = [];
+
+            s.forEach(d => {
+                userWrongItems.push({
+                    id: d.id,
+                    ...d.data()
+                });
+            });
+        }
+
+        window.saveWrongRecord = async (c, q) => {
+            const u = auth.currentUser;
+            if (!u) return;
+
+            const docId = `${c.id}_${encodeURIComponent(q.q)}`;
+
+            await setDoc(
+                doc(db, "users", u.uid, "wrongQuestions", docId),
+                {
+                    caseId: c.id,
+                    caseTitle: c.title,
+                    question: q.q,
+                    answer: q.a,
+                    analysis: q.analysis,
+                    timestamp: serverTimestamp()
+                },
+                { merge: true }
+            );
+
+            await fetchWrongRecords();
+        };
+
+        window.deleteWrongRecord = async (id) => {
+            const u = auth.currentUser;
+            if (!u) return;
+            await deleteDoc(doc(db, "users", u.uid, "wrongQuestions", id));
+            await fetchWrongRecords();
+            window.renderRecords();
+        };
+
+        window.renderRecords = () => {
+            const l = document.getElementById('wrong-list');
+            l.innerHTML = userWrongItems.length ? '' : '<p style="text-align:center; color:#999; margin-top:50px;">目前沒有紀錄！</p>';
+            userWrongItems.forEach(item => {
+                const d = document.createElement('div');
+                d.style = "padding:15px; background:#fff5f5; border-radius:10px; margin-bottom:10px; border-left:5px solid #ff6b6b; position:relative; cursor:pointer;";
+                d.onclick = () => { const i = casesData.findIndex(c => String(c.id) === String(item.id)); if (i !== -1) window.openModalByIndex(i); };
+                d.innerHTML = `
+                <strong style="color:#ff6b6b;">❌ 題目</strong>
+                <p style="margin:5px 0;">${item.question}</p>
+
+                <strong style="color:#4a90e2;">✅ 正確答案</strong>
+                <p style="margin:5px 0;">${item.answer}</p>
+
+                <strong style="color:#666;">📘 解析</strong>
+                <p style="margin:5px 0;">${item.analysis}</p>
+
+                <button onclick="event.stopPropagation(); if(confirm('移除？')) window.deleteWrongRecord('${item.id}')"
+                    style="position:absolute; top:12px; right:10px; border:none; background:transparent; font-size:1.1rem; cursor:pointer;">
+                    🗑️
+                </button>
+            `;
+                l.appendChild(d);
+            });
+        };
+
+        window.fetchUserProgress = async () => {
+            const u = auth.currentUser;
+            if (!u) return 1;
+            const s = await getDoc(doc(db, "users", u.uid));
+            return s.exists() ? (Number(s.data().unlockedCount) || 1) : 1;
+        };
+
+        async function updateProgress(n) {
+            const u = auth.currentUser;
+            if (!u) return;
+            const cur = await window.fetchUserProgress();
+            if (n > cur) await setDoc(doc(db, "users", u.uid), { unlockedCount: n }, { merge: true });
+        }
+
+        document.getElementById('carousel').addEventListener('scroll', (e) => {
+            const c = e.target;
+            const p = c.scrollLeft / (c.scrollWidth - c.clientWidth);
+            document.getElementById('scroll-bar').style.left = (p * 80) + "%";
+            const items = [...document.querySelectorAll('.level-node')];
+            if (!items.length) return;
+
+            const scrollLeft = c.scrollLeft;
+            const index = Math.round(scrollLeft / 120); // 大概抓目前關卡
+
+            const item = casesData[index];
+            if (!item) return;
+
+            const stage = getStageById(item.id);
+            if (stage) {
+                document.getElementById("stage-title").innerText = `${stage.name}`;
+            }
+        });
+
+        window.open165 = () => {
+            window.open("https://165.npa.gov.tw/#/", "_blank");
+        };
+
+        window.call165 = () => {
+            window.location.href = "tel:165";
+        };
+
+
+        window.addFamily = async () => {
+            const num = prompt("輸入家人電話：");
+            const name = prompt("輸入名字：");
+
+            if (!num || !name) {
+                alert("請完整輸入！");
+                return;
+            }
+
+            const u = auth.currentUser;
+            if (!u) return;
+
+            await addDoc(collection(db, "users", u.uid, "family"), {
+                name,
+                number: num
+            });
+
+            alert("已儲存！");
+
+            // 🔥 這行是關鍵
+            await loadFamilyList();
+        };
+
+        window.callFamily = async () => {
+            const u = auth.currentUser;
+            if (!u) return;
+
+            const snap = await getDocs(collection(db, "users", u.uid, "family"));
+
+            console.log("家人數量:", snap.size);
+
+            if (snap.empty) {
+                alert("沒有紀錄家人電話！");
+                return;
+            }
+
+            const container = document.getElementById("emergency-page");
+
+            // ❗先清空舊的（避免重複）
+            let old = document.getElementById("family-list");
+            if (old) old.remove();
+
+            const div = document.createElement("div");
+            div.id = "family-list";
+
+            snap.forEach(doc => {
+                const data = doc.data();
+
+                console.log("讀到:", data);
+
+                const btn = document.createElement("button");
+                btn.className = "btn";
+                btn.innerText = `${data.name} (${data.number})`;
+
+                btn.onclick = () => {
+                    alert("準備撥打：" + data.number); // 👈先測這個
+                    window.location.href = "tel:" + data.number;
+                };
+
+                div.appendChild(btn);
+            });
+
+            container.appendChild(div);
+        };
+
+        let mode = "msg";
+
+        window.showMsg = () => mode = "msg";
+        window.showPhone = () => mode = "phone";
+
+        window.analyze = async () => {
+            const input = document.getElementById("input-box").value.trim();
+
+            if (!input) {
+                alert("請輸入內容！");
+                return;
+            }
+
+            document.getElementById("result").innerText = "辨識中...";
+
+            try {
+                const res = await fetch("https://script.google.com/macros/s/AKfycbxhqRJRH6xkdjVCuGvrE92l7PCTpI_2gA7zM8jVhvds1CahrJctslq-CvqhgXE1a3jh/exec", { //呼叫proxy server
+                    method: 'POST',
+                    mode: "cors",
+                    body: JSON.stringify({ input: input })
+                });
+
+                const data = await res.json();
+
+                console.log(data); // 🔍 看錯誤用
+
+                if (data.error) {
+                    document.getElementById("result").innerText =
+                        "⚠️ API 被擋或金鑰錯誤";
+                    return;
+                }
+
+                const text =
+                    data?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                document.getElementById("result").innerText =
+                    text || "⚠️ 無法取得回應";
+
+            } catch (e) {
+                console.error(e);
+                document.getElementById("result").innerText =
+                    "❌ 發生錯誤（可能被擋）";
+            }
+        };
+
+        window.chooseType = (type) => {
+            mode = type;
+
+            document.getElementById("identify-menu").style.display = "none";
+            document.getElementById("identify-box").style.display = "block";
+        };
+
+        window.logout = () => {
+            if (confirm("確定登出？")) {
+                signOut(auth);
+            }
+        };
+
+        window.loadFamilyList = async () => {
+            const u = auth.currentUser;
+            if (!u) return;
+
+            const select = document.getElementById("family-select");
+            select.innerHTML = '<option value="">請選擇家人</option>';
+
+            const snap = await getDocs(collection(db, "users", u.uid, "family"));
+
+            console.log("讀到家人數量:", snap.size);
+
+            snap.forEach(doc => {
+                const data = doc.data();
+
+                console.log("家人:", data);
+
+                const opt = document.createElement("option");
+                opt.value = data.number;
+                opt.textContent = `${data.name} (${data.number})`;
+
+                select.appendChild(opt);
+            });
+        };
+        window.callSelectedFamily = () => {
+            const number = document.getElementById("family-select").value;
+
+            if (!number) {
+                alert("請先選擇家人！");
+                return;
+            }
+
+            // ⚠️ 電腦測試會沒反應
+            window.location.href = "tel:" + number;
+        };
+
+        window.resetIdentifyPage = () => {
+            // 顯示選單
+            document.getElementById("identify-menu").style.display = "block";
+
+            // 隱藏輸入區
+            document.getElementById("identify-box").style.display = "none";
+
+            // 清空輸入
+            document.getElementById("input-box").value = "";
+
+            // 清空結果
+            document.getElementById("result").innerText = "";
+
+            // 重設模式
+            mode = "";
+        };
+    </script>
+</body>
+
+</html>
